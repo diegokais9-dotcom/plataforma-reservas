@@ -1,185 +1,108 @@
-# Plataforma de Reservas y Servicios Hoteleros
+# Plataforma de Reservas y Servicios Hoteleros (Back-end)
 
-Backend REST para la gestión de reservas de un hotel: autenticación segura con JWT, catálogo de habitaciones y servicios, y reservas con validación de disponibilidad por fechas.
+API REST en Spring Boot para gestionar las habitaciones, los servicios y las reservas de un hotel, con autenticación JWT y control de acceso por roles. Es el back-end del proyecto; el front-end está en [plataforma-reservas-frontend](https://github.com/diegokais9-dotcom/plataforma-reservas-frontend).
 
-Proyecto del curso **Desarrollo Web Integrado** (Universidad Tecnológica del Perú, sección 34380).
+Proyecto del curso **Desarrollo Web Integrado** (Universidad Tecnológica del Perú, sección 34380, Grupo 4, ciclo 2026-II).
+
+## Sistema desplegado
+
+| Componente | Dirección |
+| ---------- | --------- |
+| Aplicación web (Vercel) | https://plataforma-reservas-frontend.vercel.app |
+| API REST (Railway) | https://plataforma-reservas-production-12eaa50b.up.railway.app/api |
+
+La base de datos MySQL también está en Railway.
 
 ## Tecnologías
 
-| Componente | Versión / herramienta |
-|---|---|
-| Lenguaje | Java 21 |
-| Framework | Spring Boot 4.1.0 |
-| Seguridad | Spring Security 7 + JWT (jjwt 0.11.5) + BCrypt |
-| Persistencia | Spring Data JPA, Hibernate 7 |
-| Base de datos | MySQL 8.0 |
-| Utilidades | Lombok, Bean Validation (Jakarta) |
-| Construcción | Maven (Maven Wrapper incluido) |
-| Pruebas manuales | Postman |
+| Tecnología | Versión |
+| ---------- | ------- |
+| Java | 21 |
+| Spring Boot | 4.1.0 |
+| Spring Security + JWT (jjwt) | 7 / 0.11.5 |
+| Spring Data JPA / Hibernate | 7.4.1 |
+| MySQL | 8.0 |
+| Maven | Maven Wrapper (`mvnw`) |
+| Pruebas | JUnit y Mockito |
 
-## Arquitectura
+## Requisitos
 
-El proyecto sigue una arquitectura por capas:
-
-```
-src/main/java/com/reservas/plataforma_reservas
-├── config        Configuración de seguridad y datos iniciales
-├── controller    Endpoints REST
-├── dto           Objetos de transferencia de datos (con validaciones)
-├── entity        Entidades JPA
-├── repository    Acceso a datos (Spring Data JPA y consultas JPQL)
-├── security      Filtro JWT, generación de tokens y UserDetails
-└── service       Lógica de negocio
-```
-
-La inyección de dependencias se hace por constructor (`@RequiredArgsConstructor`) en los módulos de Servicio, Habitación y Reserva.
-
-## Modelo de datos
-
-- `usuarios` y `roles`: relación muchos a muchos mediante `usuario_rol`.
-- `servicios`: servicios adicionales del hotel (desayuno, spa, etc.).
-- `habitaciones`: número, tipo (`SIMPLE`, `DOBLE`, `SUITE`), capacidad, precio por noche y estado (`DISPONIBLE`, `OCUPADA`, `MANTENIMIENTO`).
-- `reservas`: relación muchos a uno con `usuarios` y con `habitaciones`; guarda fechas, estado (`CONFIRMADA`, `CANCELADA`) y total.
-
-## Cómo ejecutarlo
-
-### Requisitos
 - Java 21
-- MySQL 8 en ejecución
+- MySQL 8.0 en el puerto 3310, con la base `plataforma_reservas` creada
 
-### Pasos
+## Cómo ejecutarlo en local
 
-1. Crear la base de datos:
-```sql
-   CREATE DATABASE plataforma_reservas CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
-2. Revisar `src/main/resources/application.yml` y ajustar la URL, el usuario y la contraseña de MySQL (por defecto puerto `3310`).
-3. Ejecutar:
+.\mvnw spring-boot:run
 ```
-   ./mvnw spring-boot:run
+
+La API queda en `http://localhost:8080/api`. Las tablas se crean solas al iniciar (`ddl-auto: update`). Para ejecutar las pruebas:
+
 ```
-   En Windows (PowerShell):
+.\mvnw test
 ```
-   .\mvnw.cmd spring-boot:run
-```
-4. La API queda disponible en `http://localhost:8080`.
 
-Las tablas se crean automáticamente (`ddl-auto: update`). Al iniciar, la aplicación crea los roles `ROLE_ADMIN` y `ROLE_CLIENTE` y un usuario administrador de prueba.
+Resultado esperado: 12 pruebas, sin fallos (11 de la lógica de reservas y la prueba de arranque).
 
-### Usuario administrador de prueba
+## Variables de entorno
 
-| Email | Contraseña |
-|---|---|
-| `admin@hotel.com` | `Admin1234` |
+`application.yml` lee estos valores del entorno y conserva valores por defecto para el trabajo local.
 
-Son credenciales de demostración; deben cambiarse en cualquier entorno real.
+| Variable | Uso |
+| -------- | --- |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | Conexión a MySQL |
+| `JWT_SECRET` | Clave de firma de los tokens (HS512: mínimo 64 caracteres) |
+| `CORS_ORIGINS` | Orígenes permitidos, separados por coma |
 
-## Seguridad
+## Cuentas de prueba
 
-- Contraseñas cifradas con BCrypt.
-- Autenticación stateless con JWT (validez de 24 horas).
-- Todas las rutas, salvo registro y login, exigen el header:
-```
-  Authorization: Bearer <token>
-```
-- Todo usuario que se registra recibe el rol `ROLE_CLIENTE`.
+| Rol | Correo | Contraseña |
+| --- | ------ | ---------- |
+| Administrador | `admin@hotel.com` | `Admin1234` |
+| Cliente | `cliente@hotel.com` | `Cliente123` |
+
+El administrador se crea al iniciar el back-end. El cliente se registra desde la pantalla de registro. Son credenciales de demostración.
 
 ## Endpoints
 
-### Autenticación (públicos)
+| Método | Ruta | Descripción | Acceso |
+| ------ | ---- | ----------- | ------ |
+| POST | `/api/auth/register` | Registrar un cliente | Público |
+| POST | `/api/auth/login` | Iniciar sesión (devuelve el JWT) | Público |
+| GET | `/api/auth/verificar` | Verificar el token | Autenticado |
+| GET | `/api/habitaciones` | Listar habitaciones | Autenticado |
+| GET | `/api/habitaciones/disponibles?capacidad=` | Habitaciones disponibles | Autenticado |
+| GET | `/api/habitaciones/{id}` | Consultar una habitación | Autenticado |
+| POST, PUT, DELETE | `/api/habitaciones`, `/api/habitaciones/{id}` | Registrar, actualizar, eliminar | ADMIN |
+| GET | `/api/servicios`, `/api/servicios/buscar?nombre=`, `/api/servicios/{id}` | Consultar servicios | Autenticado |
+| POST, PUT, DELETE | `/api/servicios`, `/api/servicios/{id}` | Registrar, actualizar, eliminar | ADMIN |
+| POST | `/api/reservas` | Crear una reserva | Autenticado |
+| GET | `/api/reservas/mis-reservas` | Mis reservas | Autenticado |
+| GET | `/api/reservas` | Todas las reservas | ADMIN |
+| GET | `/api/reservas/{id}` | Consultar una reserva propia | Dueño |
+| PUT | `/api/reservas/{id}/cancelar` | Cancelar una reserva propia | Dueño |
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| POST | `/api/auth/register` | Registrar un usuario |
-| POST | `/api/auth/login` | Iniciar sesión y obtener el token |
-| GET | `/api/auth/verificar` | Verificar que el token es válido (requiere token) |
+Códigos de respuesta: 200, 201 (creado), 204 (eliminado), 400 (datos inválidos), 401 (sin token o credenciales inválidas), 403 (sin permisos), 404 (no existe) y 409 (conflicto: duplicado, fechas cruzadas o reserva ya cancelada).
 
-### Servicios
+## Reglas de las reservas
 
-| Método | Ruta | Acceso |
-|---|---|---|
-| GET | `/api/servicios` | Usuario autenticado |
-| GET | `/api/servicios/buscar?nombre=` | Usuario autenticado |
-| GET | `/api/servicios/{id}` | Usuario autenticado |
-| POST | `/api/servicios` | Administrador |
-| PUT | `/api/servicios/{id}` | Administrador |
-| DELETE | `/api/servicios/{id}` | Administrador |
+- La fecha de salida debe ser posterior a la de entrada.
+- Una habitación en mantenimiento no se puede reservar.
+- Dos reservas confirmadas de la misma habitación no pueden cruzarse. Una reserva que termina el día en que otra empieza no es un cruce.
+- El total es el número de noches por el precio de la noche.
 
-### Habitaciones
+## Estructura
 
-| Método | Ruta | Acceso |
-|---|---|---|
-| GET | `/api/habitaciones` | Usuario autenticado |
-| GET | `/api/habitaciones/disponibles?capacidad=` | Usuario autenticado |
-| GET | `/api/habitaciones/{id}` | Usuario autenticado |
-| POST | `/api/habitaciones` | Administrador |
-| PUT | `/api/habitaciones/{id}` | Administrador |
-| DELETE | `/api/habitaciones/{id}` | Administrador |
-
-### Reservas
-
-| Método | Ruta | Acceso |
-|---|---|---|
-| POST | `/api/reservas` | Usuario autenticado |
-| GET | `/api/reservas/mis-reservas` | Usuario autenticado |
-| GET | `/api/reservas/{id}` | Dueño de la reserva |
-| PUT | `/api/reservas/{id}/cancelar` | Dueño de la reserva |
-| GET | `/api/reservas` | Administrador |
-
-## Ejemplos
-
-**Registro**
-```json
-{
-  "nombre": "Diego",
-  "email": "diego@correo.com",
-  "password": "123456",
-  "confirmPassword": "123456"
-}
 ```
-
-**Login**
-```json
-{
-  "email": "diego@correo.com",
-  "password": "123456"
-}
+com.reservas.plataformareservas
+├── config       SecurityConfig, DataInitializer, JwtAuthenticationEntryPoint
+├── controller   Autenticacion, Habitacion, Servicio y Reserva
+├── dto          Objetos de transferencia con validaciones
+├── entity       Usuario, Rol, Habitacion, Servicio, Reserva
+├── repository   Spring Data JPA y consultas JPQL
+├── security     JwtService, JwtFilter, UserDetails
+└── service      Lógica de negocio
 ```
-
-**Crear una habitación (administrador)**
-```json
-{
-  "numero": "101",
-  "tipo": "DOBLE",
-  "capacidad": 2,
-  "precioNoche": 120.00
-}
-```
-
-**Crear una reserva**
-```json
-{
-  "habitacionId": 1,
-  "fechaEntrada": "2026-10-20",
-  "fechaSalida": "2026-10-23"
-}
-```
-
-## Reglas de negocio
-
-- El correo electrónico es único.
-- Las dos contraseñas del registro deben coincidir.
-- La fecha de salida debe ser posterior a la de entrada, y la entrada no puede ser pasada.
-- No se puede reservar una habitación en mantenimiento.
-- No se permiten dos reservas confirmadas de la misma habitación con fechas que se crucen (consulta JPQL `contarCruces`); el sistema responde `409 Conflict`.
-- El total de la reserva se calcula como noches × precio por noche.
-- Un cliente solo puede ver y cancelar sus propias reservas.
-- Solo el administrador crea, edita o elimina servicios y habitaciones; un cliente recibe `403 Forbidden`.
-
-## Pendientes
-
-- Rol de recepcionista (check-in y check-out).
-- Interfaz web que consuma esta API.
 
 ## Integrantes
 
