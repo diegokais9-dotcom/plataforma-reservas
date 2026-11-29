@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
   servlet:
     context-path: /
   error:
@@ -9,9 +9,9 @@ spring:
   application:
     name: plataforma-reservas
   datasource:
-    url: jdbc:mysql://localhost:3310/plataforma_reservas?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-    username: root
-    password: 1234
+    url: ${DB_URL:jdbc:mysql://localhost:3310/plataforma_reservas?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:1234}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
@@ -22,8 +22,12 @@ spring:
         format_sql: true
 
 jwt:
-  secret: tu-clave-secreta-super-segura-para-produccion-cambiar-esto-1234567890-plataforma-reservas-2026
-  expiration: 86400000
+  secret: ${JWT_SECRET:tu-clave-secreta-super-segura-para-produccion-cambiar-esto-1234567890-plataforma-reservas-2026}
+  expiration: ${JWT_EXPIRATION:86400000}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
 
 logging:
   level:
