@@ -5,8 +5,8 @@ import com.reservas.plataformareservas.dto.LoginDto;
 import com.reservas.plataformareservas.dto.RegisterDto;
 import com.reservas.plataformareservas.service.AutenticacionService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,21 +17,20 @@ import java.util.Map;
 @Slf4j
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "*", maxAge = 3600)
+@RequiredArgsConstructor
 public class AutenticacionController {
 
-    @Autowired
-    private AutenticacionService autenticacionService;
+    private final AutenticacionService autenticacionService;
 
     @PostMapping("/register")
     public ResponseEntity<?> registrar(@Valid @RequestBody RegisterDto registerDto) {
         try {
             autenticacionService.registrar(registerDto);
-            
+
             Map<String, String> response = new HashMap<>();
             response.put("mensaje", "Usuario registrado exitosamente");
             response.put("email", registerDto.getEmail());
-            
+
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (Exception e) {
             log.error("Error al registrar usuario: {}", e.getMessage());

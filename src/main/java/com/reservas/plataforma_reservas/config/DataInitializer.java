@@ -6,6 +6,7 @@ import com.reservas.plataformareservas.entity.Usuario;
 import com.reservas.plataformareservas.repository.RolRepository;
 import com.reservas.plataformareservas.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,12 @@ public class DataInitializer implements CommandLineRunner {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @Value("${ADMIN_EMAIL:admin@hotel.com}")
+    private String adminEmail;
+
+    @Value("${ADMIN_PASSWORD:Admin1234}")
+    private String adminPassword;
+
     @Override
     @Transactional
     public void run(String... args) {
@@ -27,9 +34,9 @@ public class DataInitializer implements CommandLineRunner {
         rolRepository.findByNombre(RolEnum.ROLE_CLIENTE)
                 .orElseGet(() -> rolRepository.save(new Rol(RolEnum.ROLE_CLIENTE)));
 
-        if (!usuarioRepository.existsByEmail("admin@hotel.com")) {
-            Usuario admin = new Usuario("admin@hotel.com", "Administrador",
-                    passwordEncoder.encode("Admin1234"));
+        if (!usuarioRepository.existsByEmail(adminEmail)) {
+            Usuario admin = new Usuario(adminEmail, "Administrador",
+                    passwordEncoder.encode(adminPassword));
             admin.getRoles().add(rolAdmin);
             usuarioRepository.save(admin);
         }
